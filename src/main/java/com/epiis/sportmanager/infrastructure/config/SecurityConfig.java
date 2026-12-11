@@ -67,7 +67,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/partidos/*/marcador-vivo").hasAnyRole(
                     Rol.ARBITRO.name(), Rol.ORGANIZADOR.name())
                 .requestMatchers(HttpMethod.GET, "/api/categorias", "/api/categorias/*/tabla",
-                    "/api/categorias/*/equipos", "/api/categorias/*/partidos").permitAll()
+                    "/api/categorias/*/equipos", "/api/categorias/*/partidos", "/api/disciplinas").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/categorias").hasRole(Rol.ORGANIZADOR.name())
                 .requestMatchers(HttpMethod.POST, "/api/categorias/*/equipos").hasAnyRole(
                     Rol.ORGANIZADOR.name(), Rol.DELEGADO.name())

@@ -300,8 +300,9 @@
       <!-- Incorporar Disciplina OCP/LSP -->
       <div class="card">
         <h3 style="margin-top:0;">Incorporar Disciplina en Runtime <span class="muted">(OCP / LSP · TC-02)</span></h3>
+        <div id="disc-estado" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;"></div>
         <label for="disc-deporte">Deporte</label>
-        <select id="disc-deporte">
+        <select id="disc-deporte" onchange="syncClaseDisciplina()">
           <option value="TENIS">TENIS</option>
           <option value="FUTBOL">FUTBOL</option>
           <option value="VOLEIBOL">VOLEIBOL</option>
@@ -309,7 +310,7 @@
         <label for="disc-clase">Clase ReglaPuntuacion</label>
         <input id="disc-clase" value="com.epiis.sportmanager.domain.model.reglas.TenisReglaPuntuacion">
         <button onclick="incorporarDisciplina()">Registrar Regla en Factory</button>
-        <p class="muted" style="margin-top:10px;">Demuestra el Principio Abierto/Cerrado: añade <code>TenisReglaPuntuacion</code> sin reiniciar ni modificar consumidores.</p>
+        <p class="muted" style="margin-top:10px;">Requiere rol <strong>Organizador</strong>. Demuestra el Principio Abierto/Cerrado: habilita <code>TENIS</code> sin reiniciar el servidor.</p>
       </div>
     </div>
   </div>
@@ -698,6 +699,28 @@
     }
   }
 
+  function syncClaseDisciplina() {
+    const map = {
+      TENIS: 'com.epiis.sportmanager.domain.model.reglas.TenisReglaPuntuacion',
+      FUTBOL: 'com.epiis.sportmanager.domain.model.reglas.FutbolReglaPuntuacion',
+      VOLEIBOL: 'com.epiis.sportmanager.domain.model.reglas.VoleibolReglaPuntuacion'
+    };
+    const dep = document.getElementById('disc-deporte').value;
+    document.getElementById('disc-clase').value = map[dep] || '';
+  }
+
+  async function cargarDisciplinas() {
+    const cont = document.getElementById('disc-estado');
+    try {
+      const lista = await api('/api/disciplinas');
+      cont.innerHTML = lista.map(d => {
+        const dot = d.activa ? 'ok' : 'warn';
+        const txt = d.activa ? 'Activa' : 'Sin regla';
+        return '<span class="pill"><span class="dot ' + dot + '"></span>' + escapeHtml(d.deporte) + ': ' + txt + '</span>';
+      }).join('');
+    } catch {}
+  }
+
   async function incorporarDisciplina() {
     try {
       const deporte = document.getElementById('disc-deporte').value;
@@ -709,6 +732,7 @@
       });
       addLog('Disciplina registrada en runtime (OCP/LSP)', res);
       toast('Disciplina ' + res.deporte + ' registrada (' + res.totalReglasRegistradas + ' activas)', 'ok');
+      await cargarDisciplinas();
     } catch (e) {
       toast(e.message, 'err');
     }
@@ -772,6 +796,7 @@
 
   checkHealth();
   cargarCategorias();
+  cargarDisciplinas();
   conectarWS();
 </script>
 </body>
