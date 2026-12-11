@@ -1,0 +1,85 @@
+# ============================================================
+# SportManager - docker-compose.yml
+# FASE 4 (Cap. III §3.4 - despliegue reproducible)
+# ============================================================
+# Levanta el entorno completo: PostgreSQL + RabbitMQ + aplicacion.
+# Uso:
+#   docker-compose up -d
+#   docker-compose logs -f app
+#   docker-compose down
+# ============================================================
+
+services:
+  # === Base de datos PostgreSQL ===
+  postgres:
+    image: postgres:15-alpine
+    container_name: sportmanager-postgres
+    environment:
+      POSTGRES_DB: sportmanager
+      POSTGRES_USER: sportmanager
+      POSTGRES_PASSWORD: sportmanager
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sportmanager -d sportmanager"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sportmanager-net
+
+  # === Broker RabbitMQ ===
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: sportmanager-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: sportmanager
+      RABBITMQ_DEFAULT_PASS: sportmanager
+    ports:
+      - "5672:5672"
+      - "15672:15672"  # Management UI: http://localhost:15672
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sportmanager-net
+
+  # === Aplicacion SportManager ===
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sportmanager:latest
+    container_name: sportmanager-app
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/sportmanager
+      SPRING_DATASOURCE_USERNAME: sportmanager
+      SPRING_DATASOURCE_PASSWORD: sportmanager
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: sportmanager
+      SPRING_RABBITMQ_PASSWORD: sportmanager
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - sportmanager-net
+
+volumes:
+  postgres-data:
+  rabbitmq-data:
+
+networks:
+  sportmanager-net:
+    driver: bridge

@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: sportmanager
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: DB_HOST
+        fromDatabase:
+          name: sportmanager-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: sportmanager-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: sportmanager-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: sportmanager-db
+          property: user
+      - key: DB_PASS
+        fromDatabase:
+          name: sportmanager-db
+          property: password
+      - key: RABBITMQ_HEALTH_ENABLED
+        value: "false"
+      - key: OUTBOX_SCHEDULER_ENABLED
+        value: "false"
+      - key: JWT_SECRET
+        generateValue: true
+
+databases:
+  - name: sportmanager-db
+    plan: free
+    databaseName: sportmanager
+    user: sportmanager

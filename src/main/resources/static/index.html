@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SportManager — Gestión de Campeonatos</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090e1a;
+      --panel: #111827;
+      --card: #162033;
+      --border: #28354d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 50%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .topbar {
+      background: rgba(17, 24, 39, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #fff;
+    }
+    .brand h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+    .brand small { color: var(--muted); font-size: 12px; display: block; }
+
+    .status-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--card); border: 1px solid var(--border);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.err { background: var(--err); }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px 24px 60px; }
+
+    .toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 18px;
+    }
+    .role-switcher { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .role-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .tab-btn {
+      padding: 10px 18px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--muted); font-weight: 600; font-size: 14px;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+    .tab-btn.active { background: var(--accent); color: #082f49; border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 16px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; font-size: 12px; color: var(--muted);
+    }
+    .state-badge {
+      padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 11px;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .state-EN_CURSO { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .state-PROGRAMADO { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .state-FINALIZADO { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+      padding: 12px 0;
+    }
+    .team-name { font-size: 16px; font-weight: 700; }
+    .score-box {
+      font-size: 28px; font-weight: 800; letter-spacing: 0.04em;
+      background: #0b1120; border: 1px solid var(--border);
+      padding: 6px 14px; border-radius: 10px; min-width: 92px;
+    }
+    .controls {
+      margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .score-btns { display: flex; justify-content: space-between; gap: 8px; }
+    .score-btns > div { display: flex; gap: 6px; }
+
+    button {
+      padding: 8px 14px; border-radius: 8px; border: 0; cursor: pointer;
+      font-weight: 600; font-size: 13px; transition: all 0.15s ease;
+      background: var(--accent); color: #082f49;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    button.secondary:hover { border-color: var(--accent); color: var(--accent); }
+    button.chip {
+      padding: 6px 11px; font-size: 12px; border-radius: 8px;
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+    }
+    button.chip.active, button.chip:hover { color: var(--text); border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+    button.ok { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
+    button.ok:hover { background: rgba(34, 197, 94, 0.3); }
+    button.warn { background: rgba(245, 158, 11, 0.18); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.4); }
+    button.sm { padding: 5px 10px; font-size: 12px; }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 9px 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0b1120; color: var(--text);
+      font-size: 14px; margin-bottom: 12px;
+    }
+    input:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
+    td.num, th.num { text-align: center; }
+    tr.leader td { background: rgba(56, 189, 248, 0.06); }
+    .pts { font-weight: 800; color: var(--accent); font-size: 15px; }
+
+    .log-list {
+      max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+    }
+    .log-item {
+      background: #0b1120; border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; font-size: 12px;
+    }
+    .log-item.err { border-color: rgba(239, 68, 68, 0.5); }
+    .log-item.ok { border-color: rgba(34, 197, 94, 0.4); }
+
+    .toast-box {
+      position: fixed; bottom: 20px; right: 20px; z-index: 50;
+      display: flex; flex-direction: column; gap: 8px; max-width: 360px;
+    }
+    .toast {
+      padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 500;
+      background: #1e293b; border: 1px solid var(--border);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      animation: slideIn 0.2s ease;
+    }
+    .toast.ok { border-left: 4px solid var(--ok); }
+    .toast.err { border-left: 4px solid var(--err); }
+    .toast.info { border-left: 4px solid var(--accent); }
+    @keyframes slideIn { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo">SM</div>
+      <div>
+        <h1>SportManager</h1>
+        <small>Gestión de Campeonatos · Arquitectura Hexagonal + Outbox + WebSocket</small>
+      </div>
+    </div>
+    <div class="status-group">
+      <span class="pill"><span id="dot-api" class="dot"></span><span id="txt-api">API: ...</span></span>
+      <span class="pill"><span id="dot-ws" class="dot"></span><span id="txt-ws">WS: desconectado</span></span>
+      <span class="pill"><span id="dot-role" class="dot"></span><span id="txt-role">Modo: Público</span></span>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Barra de Torneo + Cambio rapido de Rol -->
+  <div class="toolbar">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <span class="role-label">Campeonato / Categoría:</span>
+      <select id="cat-select" style="width:auto; min-width:260px; margin:0;" onchange="onCategoriaChange()"></select>
+    </div>
+    <div class="role-switcher">
+      <span class="role-label">Cambiar Rol Demo:</span>
+      <button class="chip active" id="btn-role-PUBLICO" onclick="setPublicMode()">Público</button>
+      <button class="chip" id="btn-role-ARBITRO" onclick="quickLogin('arbitro','arbitro123')">Árbitro</button>
+      <button class="chip" id="btn-role-ORGANIZADOR" onclick="quickLogin('organizador','admin123')">Organizador</button>
+      <button class="chip" id="btn-role-DELEGADO" onclick="quickLogin('delegado','delegado123')">Delegado</button>
+    </div>
+  </div>
+
+  <!-- Pestañas -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('partidos', this)">Partidos &amp; Marcador en Vivo</button>
+    <button class="tab-btn" onclick="switchTab('tabla', this)">Tabla de Posiciones</button>
+    <button class="tab-btn" onclick="switchTab('gestion', this)">Gestión del Torneo</button>
+    <button class="tab-btn" onclick="switchTab('auditoria', this)">Auditoría &amp; Eventos</button>
+  </div>
+
+  <!-- TAB 1: Partidos & En Vivo -->
+  <div id="tab-partidos" class="tab-panel active">
+    <div id="partidos-grid" class="grid-cards"></div>
+  </div>
+
+  <!-- TAB 2: Tabla de Posiciones -->
+  <div id="tab-tabla" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <strong style="font-size:15px; color:var(--text);">Clasificación Oficial</strong>
+        <button class="secondary sm" onclick="cargarTabla()">Actualizar</button>
+      </div>
+      <div id="tabla-container"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: Gestion del Torneo -->
+  <div id="tab-gestion" class="tab-panel">
+    <div class="grid-2">
+      <!-- Inscribir Equipo -->
+      <div class="card">
+        <h3 style="margin-top:0;">Inscribir Equipo <span class="muted">(Organizador / Delegado)</span></h3>
+        <label for="eq-nombre">Nombre del equipo</label>
+        <input id="eq-nombre" placeholder="Ej. Real Sport FC">
+        <label for="eq-delegado">Nombre del delegado</label>
+        <input id="eq-delegado" placeholder="Ej. Carlos Pérez">
+        <button onclick="inscribirEquipo()">Inscribir en categoría actual</button>
+        <div id="equipos-lista" style="margin-top:14px;"></div>
+      </div>
+
+      <!-- Programar Partido -->
+      <div class="card">
+        <h3 style="margin-top:0;">Programar Partido <span class="muted">(Organizador)</span></h3>
+        <label for="p-local">Equipo Local</label>
+        <select id="p-local"></select>
+        <label for="p-visitante">Equipo Visitante</label>
+        <select id="p-visitante"></select>
+        <button onclick="programarPartido()">Programar Partido</button>
+        <p class="muted" style="margin-top:12px;">Una vez programado, aparecerá en la pestaña <strong>Partidos &amp; Marcador en Vivo</strong> para que el árbitro lo controle.</p>
+      </div>
+
+      <!-- Crear Categoria -->
+      <div class="card">
+        <h3 style="margin-top:0;">Crear Nueva Categoría <span class="muted">(Organizador)</span></h3>
+        <label for="cat-nombre">Nombre de categoría</label>
+        <input id="cat-nombre" placeholder="Ej. Copa Voleibol 2026">
+        <label for="cat-deporte">Deporte</label>
+        <select id="cat-deporte">
+          <option value="FUTBOL">Fútbol</option>
+          <option value="VOLEIBOL">Voleibol</option>
+          <option value="TENIS">Tenis</option>
+        </select>
+        <label for="cat-max">Máximo de equipos</label>
+        <input id="cat-max" type="number" min="2" value="8">
+        <button onclick="crearCategoria()">Crear Categoría</button>
+      </div>
+
+      <!-- Incorporar Disciplina OCP/LSP -->
+      <div class="card">
+        <h3 style="margin-top:0;">Incorporar Disciplina en Runtime <span class="muted">(OCP / LSP · TC-02)</span></h3>
+        <label for="disc-deporte">Deporte</label>
+        <select id="disc-deporte">
+          <option value="TENIS">TENIS</option>
+          <option value="FUTBOL">FUTBOL</option>
+          <option value="VOLEIBOL">VOLEIBOL</option>
+        </select>
+        <label for="disc-clase">Clase ReglaPuntuacion</label>
+        <input id="disc-clase" value="com.epiis.sportmanager.domain.model.reglas.TenisReglaPuntuacion">
+        <button onclick="incorporarDisciplina()">Registrar Regla en Factory</button>
+        <p class="muted" style="margin-top:10px;">Demuestra el Principio Abierto/Cerrado: añade <code>TenisReglaPuntuacion</code> sin reiniciar ni modificar consumidores.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: Auditoria & Eventos -->
+  <div id="tab-auditoria" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <strong style="font-size:15px; color:var(--text);">Registro de Operaciones, JWT &amp; WebSocket</strong>
+        <button class="secondary sm" onclick="document.getElementById('audit-log').innerHTML=''">Limpiar</button>
+      </div>
+      <div id="audit-log" class="log-list">
+        <div class="log-item">Esperando acciones...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-box" class="toast-box"></div>
+
+<script>
+  const state = {
+    token: null,
+    rol: 'PUBLICO',
+    username: 'público',
+    categorias: [],
+    categoriaActual: null,
+    equipos: [],
+    partidos: [],
+    ws: null,
+    wsSuscripciones: new Set()
+  };
+
+  function toast(msg, type = 'info') {
+    const box = document.getElementById('toast-box');
+    const el = document.createElement('div');
+    el.className = 'toast ' + type;
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+
+  function addLog(title, detail, isError = false) {
+    const log = document.getElementById('audit-log');
+    if (log.children.length === 1 && log.children[0].textContent.startsWith('Esperando')) {
+      log.innerHTML = '';
+    }
+    const item = document.createElement('div');
+    item.className = 'log-item ' + (isError ? 'err' : 'ok');
+    item.innerHTML = '<strong>[' + new Date().toLocaleTimeString() + '] ' + escapeHtml(title) + '</strong><br>' +
+      '<span class="muted">' + escapeHtml(typeof detail === 'string' ? detail : JSON.stringify(detail)) + '</span>';
+    log.prepend(item);
+  }
+
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  async function api(url, options = {}) {
+    const headers = Object.assign({}, options.headers || {});
+    if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
+    const res = await fetch(url, Object.assign({}, options, { headers }));
+    const text = await res.text();
+    let body;
+    try { body = JSON.parse(text); } catch { body = text; }
+    if (!res.ok) {
+      const msg = (body && (body.detail || body.error || body.mensaje)) || text || res.statusText;
+      addLog('ERROR HTTP ' + res.status + ' ' + url, msg, true);
+      throw new Error(msg);
+    }
+    return body;
+  }
+
+  function updateRoleUI() {
+    document.querySelectorAll('.role-switcher .chip').forEach(c => c.classList.remove('active'));
+    const activeBtn = document.getElementById('btn-role-' + state.rol);
+    if (activeBtn) activeBtn.classList.add('active');
+
+    const dot = document.getElementById('dot-role');
+    const txt = document.getElementById('txt-role');
+    if (state.token) {
+      dot.className = 'dot ok';
+      txt.textContent = 'Rol: ' + state.rol;
+    } else {
+      dot.className = 'dot';
+      txt.textContent = 'Modo: Público';
+    }
+    renderPartidos();
+  }
+
+  function setPublicMode() {
+    state.token = null;
+    state.rol = 'PUBLICO';
+    state.username = 'público';
+    updateRoleUI();
+    toast('Navegando en modo Público (solo lectura)', 'info');
+  }
+
+  async function quickLogin(username, password) {
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || data.error || 'Error de login');
+      state.token = data.token;
+      state.rol = data.rol;
+      state.username = data.username;
+      updateRoleUI();
+      addLog('JWT emitido para ' + data.username, 'Rol: ' + data.rol);
+      toast('Sesión iniciada como ' + data.rol, 'ok');
+    } catch (e) {
+      toast(e.message, 'err');
+    }
+  }
+
+  async function checkHealth() {
+    const dot = document.getElementById('dot-api');
+    const txt = document.getElementById('txt-api');
+    try {
+      const data = await api('/actuator/health');
+      dot.className = data.status === 'UP' ? 'dot ok' : 'dot warn';
+      txt.textContent = 'API: ' + data.status;
+    } catch {
+      dot.className = 'dot err';
+      txt.textContent = 'API: offline';
+    }
+  }
+
+  async function cargarCategorias(selectId) {
+    try {
+      state.categorias = await api('/api/categorias');
+      const sel = document.getElementById('cat-select');
+      sel.innerHTML = '';
+      state.categorias.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = c.nombre + ' (' + c.deporte + ')';
+        sel.appendChild(opt);
+      });
+      if (selectId) sel.value = selectId;
+      state.categoriaActual = state.categorias.find(c => c.id === sel.value) || state.categorias[0] || null;
+      if (state.categoriaActual) {
+        await refrescarTodoCategoria();
+      }
+    } catch (e) {
+      toast('No se pudieron cargar categorías: ' + e.message, 'err');
+    }
+  }
+
+  async function onCategoriaChange() {
+    const id = document.getElementById('cat-select').value;
+    state.categoriaActual = state.categorias.find(c => c.id === id) || null;
+    await refrescarTodoCategoria();
+  }
+
+  async function refrescarTodoCategoria() {
+    if (!state.categoriaActual) return;
+    await Promise.all([cargarEquipos(), cargarPartidos(), cargarTabla()]);
+  }
+
+  async function cargarEquipos() {
+    const cat = state.categoriaActual;
+    if (!cat) return;
+    state.equipos = await api('/api/categorias/' + cat.id + '/equipos');
+
+    const localSel = document.getElementById('p-local');
+    const visitSel = document.getElementById('p-visitante');
+    localSel.innerHTML = '';
+    visitSel.innerHTML = '';
+    state.equipos.forEach((e, i) => {
+      localSel.add(new Option(e.nombre, e.id));
+      visitSel.add(new Option(e.nombre, e.id));
+      if (i === 1) visitSel.selectedIndex = 1;
+    });
+
+    const lista = document.getElementById('equipos-lista');
+    lista.innerHTML = '<div class="muted" style="margin-bottom:6px;">Equipos inscritos (' + state.equipos.length + '/' + cat.maximoEquipos + '):</div>' +
+      state.equipos.map(e => '<span class="pill" style="margin:0 6px 6px 0;">' + escapeHtml(e.nombre) + ' <span class="muted">(' + escapeHtml(e.delegado) + ')</span></span>').join('');
+  }
+
+  async function cargarPartidos() {
+    const cat = state.categoriaActual;
+    if (!cat) return;
+    state.partidos = await api('/api/categorias/' + cat.id + '/partidos');
+    renderPartidos();
+    suscribirPartidosWS();
+  }
+
+  function renderPartidos() {
+    const grid = document.getElementById('partidos-grid');
+    if (!state.partidos.length) {
+      grid.innerHTML = '<div class="card"><p class="muted">No hay partidos en esta categoría. Programa uno en la pestaña <strong>Gestión del Torneo</strong>.</p></div>';
+      return;
+    }
+    const puedeArbitrar = state.rol === 'ARBITRO' || state.rol === 'ORGANIZADOR';
+
+    grid.innerHTML = state.partidos.map(p => {
+      const badge = p.resultadoOficialPublicado
+        ? '<span class="state-badge state-FINALIZADO">Oficial Inmutable</span>'
+        : '<span class="state-badge state-' + p.estado + '">' + p.estado.replace('_', ' ') + '</span>';
+
+      let controls = '';
+      if (p.resultadoOficialPublicado) {
+        controls = '<div class="controls">' +
+          '<button class="warn sm" onclick="probarInmutabilidad(\'' + p.id + '\', ' + p.marcadorLocal + ', ' + p.marcadorVisitante + ')">Probar Inmutabilidad (TC-01 · 409 Conflict)</button>' +
+          '</div>';
+      } else if (puedeArbitrar) {
+        controls = '<div class="controls">' +
+          '<div class="score-btns">' +
+            '<div>' +
+              '<button class="secondary sm" onclick="cambiarMarcador(\'' + p.id + '\',' + Math.max(0, p.marcadorLocal - 1) + ',' + p.marcadorVisitante + ')">-1</button>' +
+              '<button class="sm" onclick="cambiarMarcador(\'' + p.id + '\',' + (p.marcadorLocal + 1) + ',' + p.marcadorVisitante + ')">+1 Local</button>' +
+            '</div>' +
+            '<div>' +
+              '<button class="sm" onclick="cambiarMarcador(\'' + p.id + '\',' + p.marcadorLocal + ',' + (p.marcadorVisitante + 1) + ')">+1 Visita</button>' +
+              '<button class="secondary sm" onclick="cambiarMarcador(\'' + p.id + '\',' + p.marcadorLocal + ',' + Math.max(0, p.marcadorVisitante - 1) + ')">-1</button>' +
+            '</div>' +
+          '</div>' +
+          '<button class="ok sm" onclick="publicarOficial(\'' + p.id + '\',' + p.marcadorLocal + ',' + p.marcadorVisitante + ')">Cerrar y Publicar Resultado Oficial</button>' +
+          '</div>';
+      } else {
+        controls = '<div class="controls"><span class="muted">Cambia al rol <strong>Árbitro</strong> arriba para actualizar el marcador o cerrar el partido.</span></div>';
+      }
+
+      return '<div class="card" id="card-' + p.id + '">' +
+        '<div class="card-header"><span>' + escapeHtml(p.deporte) + '</span>' + badge + '</div>' +
+        '<div class="scoreboard">' +
+          '<div class="team-name">' + escapeHtml(p.nombreLocal) + '</div>' +
+          '<div class="score-box" id="score-' + p.id + '">' + p.marcadorLocal + ' : ' + p.marcadorVisitante + '</div>' +
+          '<div class="team-name">' + escapeHtml(p.nombreVisitante) + '</div>' +
+        '</div>' +
+        controls +
+        '</div>';
+    }).join('');
+  }
+
+  async function cambiarMarcador(partidoId, golesLocal, golesVisitante) {
+    try {
+      const res = await api('/api/partidos/' + partidoId + '/marcador-vivo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ golesLocal, golesVisitante })
+      });
+      const p = state.partidos.find(x => x.id === partidoId);
+      if (p) {
+        p.marcadorLocal = res.golesLocal;
+        p.marcadorVisitante = res.golesVisitante;
+        p.estado = 'EN_CURSO';
+      }
+      renderPartidos();
+      addLog('Marcador en vivo actualizado', partidoId + ' -> ' + golesLocal + ':' + golesVisitante);
+      toast('Marcador actualizado: ' + golesLocal + ' - ' + golesVisitante, 'ok');
+    } catch (e) {
+      toast(e.message, 'err');
+    }
+  }
+
+  async function publicarOficial(partidoId, golesLocal, golesVisitante) {
+    try {
+      const res = await api('/api/resultados/oficiales', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ partidoId, golesLocal, golesVisitante })
+      });
+      addLog('Resultado Oficial Publicado (Inmutable)', res);
+      toast('Resultado oficial publicado (' + golesLocal + '-' + golesVisitante + '). Tabla actualizada.', 'ok');
+      await Promise.all([cargarPartidos(), cargarTabla()]);
+    } catch (e) {
+      toast(e.message, 'err');
+    }
+  }
+
+  async function probarInmutabilidad(partidoId, golesLocal, golesVisitante) {
+    try {
+      await api('/api/resultados/oficiales', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ partidoId, golesLocal: golesLocal + 1, golesVisitante })
+      });
+    } catch (e) {
+      toast('Protección TC-01 verificada: ' + e.message, 'info');
+    }
+  }
+
+  async function cargarTabla() {
+    const cat = state.categoriaActual;
+    if (!cat) return;
+    const container = document.getElementById('tabla-container');
+    try {
+      const data = await api('/api/categorias/' + cat.id + '/tabla?deporte=' + encodeURIComponent(cat.deporte));
+      const filas = data.posiciones || [];
+      if (!filas.length) {
+        container.innerHTML = '<p class="muted">Sin partidos oficiales registrados aún en esta categoría.</p>';
+        return;
+      }
+      let html = '<table><thead><tr>' +
+        '<th>#</th><th>Equipo</th><th class="num">PJ</th><th class="num">PG</th>' +
+        '<th class="num">PE</th><th class="num">PP</th><th class="num">GF</th>' +
+        '<th class="num">GC</th><th class="num">DG</th><th class="num">Pts</th>' +
+        '</tr></thead><tbody>';
+      filas.forEach((p, idx) => {
+        html += '<tr class="' + (idx === 0 ? 'leader' : '') + '">' +
+          '<td>' + (idx + 1) + '</td>' +
+          '<td><strong>' + escapeHtml(p.nombreEquipo) + '</strong></td>' +
+          '<td class="num">' + p.partidosJugados + '</td>' +
+          '<td class="num">' + p.partidosGanados + '</td>' +
+          '<td class="num">' + p.partidosEmpatados + '</td>' +
+          '<td class="num">' + p.partidosPerdidos + '</td>' +
+          '<td class="num">' + p.puntosAFavor + '</td>' +
+          '<td class="num">' + p.puntosEnContra + '</td>' +
+          '<td class="num">' + p.diferenciaPuntos + '</td>' +
+          '<td class="num pts">' + p.puntosTabla + '</td>' +
+          '</tr>';
+      });
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    } catch (e) {
+      container.innerHTML = '<p class="muted">' + escapeHtml(e.message) + '</p>';
+    }
+  }
+
+  async function inscribirEquipo() {
+    if (!state.categoriaActual) return;
+    try {
+      const nombre = document.getElementById('eq-nombre').value.trim();
+      const delegado = document.getElementById('eq-delegado').value.trim();
+      const res = await api('/api/categorias/' + state.categoriaActual.id + '/equipos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nombre, delegado })
+      });
+      document.getElementById('eq-nombre').value = '';
+      document.getElementById('eq-delegado').value = '';
+      addLog('Equipo inscrito', res);
+      toast('Equipo "' + res.nombre + '" inscrito correctamente', 'ok');
+      await cargarEquipos();
+    } catch (e) {
+      toast(e.message, 'err');
+    }
+  }
+
+  async function programarPartido() {
+    if (!state.categoriaActual) return;
+    try {
+      const equipoLocalId = document.getElementById('p-local').value;
+      const equipoVisitanteId = document.getElementById('p-visitante').value;
+      const res = await api('/api/partidos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          categoriaId: state.categoriaActual.id,
+          equipoLocalId,
+          equipoVisitanteId
+        })
+      });
+      addLog('Partido programado', res.nombreLocal + ' vs ' + res.nombreVisitante);
+      toast('Partido programado: ' + res.nombreLocal + ' vs ' + res.nombreVisitante, 'ok');
+      await cargarPartidos();
+    } catch (e) {
+      toast(e.message, 'err');
+    }
+  }
+
+  async function crearCategoria() {
+    try {
+      const nombre = document.getElementById('cat-nombre').value.trim();
+      const deporte = document.getElementById('cat-deporte').value;
+      const maximoEquipos = Number(document.getElementById('cat-max').value);
+      const res = await api('/api/categorias', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nombre, deporte, maximoEquipos })
+      });
+      document.getElementById('cat-nombre').value = '';
+      addLog('Categoría creada', res);
+      toast('Categoría "' + res.nombre + '" creada', 'ok');
+      await cargarCategorias(res.id);
+    } catch (e) {
+      toast(e.message, 'err');
+    }
+  }
+
+  async function incorporarDisciplina() {
+    try {
+      const deporte = document.getElementById('disc-deporte').value;
+      const claseImplementacion = document.getElementById('disc-clase').value.trim();
+      const res = await api('/api/disciplinas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deporte, claseImplementacion })
+      });
+      addLog('Disciplina registrada en runtime (OCP/LSP)', res);
+      toast('Disciplina ' + res.deporte + ' registrada (' + res.totalReglasRegistradas + ' activas)', 'ok');
+    } catch (e) {
+      toast(e.message, 'err');
+    }
+  }
+
+  function conectarWS() {
+    const dot = document.getElementById('dot-ws');
+    const txt = document.getElementById('txt-ws');
+    const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    const ws = new WebSocket(proto + location.host + '/ws-marcador-vivo/websocket');
+    state.ws = ws;
+
+    ws.onopen = () => {
+      ws.send('CONNECT\naccept-version:1.2\nhost:' + location.host + '\n\n\0');
+    };
+    ws.onmessage = (event) => {
+      const raw = event.data || '';
+      if (raw.startsWith('CONNECTED')) {
+        dot.className = 'dot ok';
+        txt.textContent = 'WS: en vivo';
+        state.wsSuscripciones.clear();
+        suscribirPartidosWS();
+      } else if (raw.startsWith('MESSAGE')) {
+        const idx = raw.indexOf('\n\n');
+        if (idx !== -1) {
+          const jsonStr = raw.slice(idx + 2).replace(/\0/g, '').trim();
+          try {
+            const msg = JSON.parse(jsonStr);
+            const scoreEl = document.getElementById('score-' + msg.partidoId);
+            if (scoreEl) scoreEl.textContent = msg.golesLocal + ' : ' + msg.golesVisitante;
+            const p = state.partidos.find(x => x.id === msg.partidoId);
+            if (p) {
+              p.marcadorLocal = msg.golesLocal;
+              p.marcadorVisitante = msg.golesVisitante;
+            }
+            addLog('WebSocket /topic/partido/' + msg.partidoId, msg);
+          } catch {}
+        }
+      }
+    };
+    ws.onclose = () => {
+      dot.className = 'dot warn';
+      txt.textContent = 'WS: reconectando...';
+      setTimeout(conectarWS, 4000);
+    };
+  }
+
+  function suscribirPartidosWS() {
+    if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+    state.partidos.forEach(p => {
+      if (!state.wsSuscripciones.has(p.id)) {
+        state.wsSuscripciones.add(p.id);
+        state.ws.send('SUBSCRIBE\nid:sub-' + p.id + '\ndestination:/topic/partido/' + p.id + '\n\n\0');
+      }
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+  }
+
+  checkHealth();
+  cargarCategorias();
+  conectarWS();
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+# Archivos excluidos del contexto de build Docker
+# Reduce el tamano del contexto enviado al daemon y acelera el build
+
+target/
+**/target/
+*.class
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+
+# Build artifacts
+*.jar
+*.war
+*.ear
+!target/app.jar
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Docker
+Dockerfile
+docker-compose*.yml
+.dockerignore
+
+# CI
+.github/
+
+# Documentation
+*.md
+!README.md
+
+# Test reports
+**/surefire-reports/
+**/jacoco/
